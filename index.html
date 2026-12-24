@@ -27,6 +27,31 @@
   <style>.domain-cinematic{position:fixed;inset:0;z-index:4;display:grid;align-content:center;justify-items:center;gap:6px;background:linear-gradient(90deg,rgba(2,3,8,.5),transparent 24%,transparent 76%,rgba(2,3,8,.5));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s}.domain-cinematic.show{opacity:1;visibility:visible}.domain-cinematic small{color:#c7d7ff;font-size:10px;font-weight:700;letter-spacing:6px;text-shadow:0 2px 16px #000}.domain-cinematic strong{color:#fff;font:900 clamp(32px,7vw,72px)/.9 'Barlow Condensed';letter-spacing:5px;text-shadow:0 3px 24px #000}.domain-cinematic span{color:#ff6574;font:700 13px 'Barlow Condensed';letter-spacing:4px;text-shadow:0 2px 14px #000}.domain-cinematic i{width:min(290px,60vw);height:2px;margin-top:10px;background:linear-gradient(90deg,transparent,#fff,#ff4356,transparent);transform:scaleX(.1);transform-origin:center}.domain-cinematic.show i{animation:domainCutLine .75s ease-out forwards}@keyframes domainCutLine{to{transform:scaleX(1)}}.open-aim{position:absolute;left:50%;bottom:205px;transform:translate(-50%,8px);padding:9px 13px;background:rgba(18,9,8,.88);border:1px solid #ff8c36;color:#ffd9a2;font-size:10px;font-weight:700;letter-spacing:1.5px;opacity:0;visibility:hidden;transition:.15s;white-space:nowrap;text-shadow:0 2px 10px #000}.open-aim.show{opacity:1;visibility:visible;transform:translate(-50%,0)}#ui.aiming-open .cross:before,#ui.aiming-open .cross:after{background:#ffad55;box-shadow:0 0 8px #ff6b24}@media(max-width:700px){.open-aim{bottom:174px;font-size:9px}}
   </style>
   <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.161.0/build/three.module.js"}}</script>
+  <style>
+    .transform-button{display:none;margin:0 8px 8px 0;padding:9px 12px;border:1px solid #4c8fa5;background:rgba(8,20,28,.88);color:#b9f2ff;font:700 10px Inter,sans-serif;letter-spacing:1px;cursor:pointer;pointer-events:auto}
+    .transform-button.visible{display:inline-block}
+    .transform-button.active{border-color:#ff6570;background:rgba(90,17,25,.9);color:#ffe0df}
+    .buff-status{display:inline-block;margin:0 8px 8px 0;color:#ffd88e;font:700 10px Inter,sans-serif;letter-spacing:1px}
+    .admin-panel{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(3,5,9,.88);backdrop-filter:blur(10px);font:14px Inter,sans-serif;color:#f4f1e9}
+    #adminPanel[hidden]{display:none}
+    .code-prompt{position:fixed;inset:0;z-index:21;display:grid;place-items:center;padding:20px;background:rgba(3,5,9,.88);backdrop-filter:blur(10px);font:14px Inter,sans-serif;color:#f4f1e9}
+    #adminCodePrompt[hidden]{display:none}
+    .code-card label{display:block;margin-bottom:8px;color:#c4c5cb;font-size:11px;font-weight:700;letter-spacing:1px}
+    .code-card input{width:100%;padding:12px;border:1px solid rgba(255,255,255,.24);background:#090c12;color:#fff;font:700 20px Inter,sans-serif;letter-spacing:8px}
+    .code-card input:focus{outline:2px solid #b8f27b;outline-offset:2px}
+    .code-error{margin-top:9px;color:#ff8f8f;font-size:12px}
+    .code-actions{display:flex;gap:9px;margin-top:14px}
+    .code-actions button{flex:1;padding:11px 13px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#f4f1e9;font:700 11px Inter,sans-serif;letter-spacing:.6px;cursor:pointer}
+    .admin-card{width:min(420px,100%);padding:24px;background:linear-gradient(145deg,#1c1f28,#0d1016);border:1px solid #f04438;box-shadow:0 24px 90px #000c}
+    .admin-card h2{margin:0 0 8px;font:800 28px 'Barlow Condensed',sans-serif;letter-spacing:1px}
+    .admin-card p{margin:0 0 18px;color:#a4a5aa;font-size:12px}
+    .admin-actions{display:grid;gap:9px}
+    .admin-actions button,.admin-close{padding:11px 13px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#f4f1e9;font:700 11px Inter,sans-serif;letter-spacing:.6px;text-align:left;cursor:pointer}
+    .admin-actions button:hover,.admin-close:hover{border-color:#f04438}
+    .admin-close{margin-top:14px;width:100%;text-align:center}
+    .admin-state{float:right;color:#f4a39a}
+    #transformButton:focus-visible,.admin-panel button:focus-visible{outline:2px solid #b8f27b;outline-offset:2px}
+  </style>
 </head>
 <body>
   <div id="game"></div>
@@ -462,6 +487,299 @@
       updateAllies(dt);updateCraters(dt);updateVfx(dt);for(let i=blood.length-1;i>=0;i--){const f=blood[i];f.t+=dt;if(!f.landed){f.velocity.y-=13*dt;f.mesh.position.addScaledVector(f.velocity,dt);const floorY=undergroundActive?-20:0;if(f.mesh.position.y<=floorY){f.mesh.position.y=floorY+.018;f.mesh.scale.set(1,.2,1);f.velocity.set(0,0,0);f.landed=true}}f.mesh.material.opacity=Math.max(0,1-f.t/f.life);if(f.t>=f.life){scene.remove(f.mesh);f.mesh.geometry.dispose();f.mesh.material.dispose();blood.splice(i,1)}}for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.t+=dt;f.mesh.scale.setScalar(1+f.t*f.scale);f.mesh.material.opacity=Math.max(0,1-f.t/f.d);if(f.t>=f.d){scene.remove(f.mesh);f.mesh.geometry.dispose();effects.splice(i,1)}}
       $('#hpbar').style.width=(hp/maxHp*100)+'%';$('#hpval').textContent=`${Math.ceil(hp)}/${maxHp}`;$('#enbar').style.width=(energy/maxEnergy*100)+'%';$('#enval').textContent=`${Math.floor(energy)}/${maxEnergy}`;$('#stbar').style.width=(stamina/maxStamina*100)+'%';$('#stval').textContent=`${Math.floor(stamina)}/${maxStamina}`;}
     function frame(){requestAnimationFrame(frame);const dt=Math.min(.04,clock.getDelta());update(dt);renderer.render(scene,camera)}frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(max-width:700px)').matches?1:1.25));renderer.setSize(innerWidth,innerHeight)});
+    let overtimeUntil=0,transformationActive=false,resourceBuffMultiplier=1;
+    let infinitePositiveEnergy=false,infiniteCursedEnergy=false,noCooldowns=false,domainVisualMultiplier=1;
+    const overtimeStatus=document.createElement('span');
+    overtimeStatus.className='buff-status';
+    overtimeStatus.hidden=true;
+    const transformButton=document.createElement('button');
+    transformButton.id='transformButton';
+    transformButton.className='transform-button';
+    transformButton.type='button';
+    transformButton.textContent='TRANSFORM [ V ]';
+    const bottomControls=document.querySelector('.bottom > div');
+    bottomControls.insertBefore(transformButton,abilityWrap);
+    bottomControls.insertBefore(overtimeStatus,abilityWrap);
+
+    const adminPanel=document.createElement('div');
+    adminPanel.id='adminPanel';
+    adminPanel.className='admin-panel';
+    adminPanel.hidden=true;
+    adminPanel.innerHTML=`<section class="admin-card" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+      <h2 id="adminTitle">ADMIN PANEL</h2>
+      <p>Local session controls. Changes apply only in this browser.</p>
+      <div class="admin-actions">
+        <button id="adminRestore" type="button">RESTORE HP, CURSED ENERGY &amp; STAMINA</button>
+        <button id="adminInfinitePE" type="button">INFINITE POSITIVE ENERGY <span class="admin-state"></span></button>
+        <button id="adminNoCooldowns" type="button">NO COOLDOWNS <span class="admin-state"></span></button>
+        <button id="adminInfiniteCE" type="button">INFINITE CURSED ENERGY <span class="admin-state"></span></button>
+      </div>
+      <button class="admin-close" type="button">CLOSE</button>
+    </section>`;
+    document.body.append(adminPanel);
+    const codePrompt=document.createElement('div');
+    codePrompt.id='adminCodePrompt';
+    codePrompt.className='code-prompt';
+    codePrompt.hidden=true;
+    codePrompt.innerHTML=`<form class="admin-card code-card" role="dialog" aria-modal="true" aria-labelledby="adminCodeTitle">
+      <h2 id="adminCodeTitle">ENTER ADMIN CODE</h2>
+      <label for="adminCodeInput">TECHNIQUE ACCESS CODE</label>
+      <input id="adminCodeInput" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="···" aria-describedby="adminCodeError">
+      <div id="adminCodeError" class="code-error" aria-live="polite" hidden>That code is not correct. Try again.</div>
+      <div class="code-actions"><button type="submit">UNLOCK</button><button id="cancelAdminCode" type="button">CANCEL</button></div>
+    </form>`;
+    document.body.append(codePrompt);
+    const adminCodeInput=codePrompt.querySelector('#adminCodeInput');
+    const adminCodeError=codePrompt.querySelector('#adminCodeError');
+
+    function overtimeActive(){return Date.now()<overtimeUntil}
+    function activeTransformation(){return transformationActive&&(activeTechnique===0||activeTechnique===1)}
+    function resourceMultiplier(){return (overtimeActive()?2:1)*(activeTransformation()?3:1)}
+    function syncResourceBuffs(){
+      const next=resourceMultiplier();
+      if(next===resourceBuffMultiplier)return;
+      const scale=next/resourceBuffMultiplier;
+      maxHp*=scale;maxEnergy*=scale;maxStamina*=scale;
+      hp=Math.min(maxHp,hp*scale);energy=Math.min(maxEnergy,energy*scale);stamina=Math.min(maxStamina,stamina*scale);
+      resourceBuffMultiplier=next;
+    }
+    function damageMultiplier(){return (overtimeActive()?2:1)*(activeTransformation()?3:1)}
+    function movementMultiplier(){
+      const form=activeTransformation()?(activeTechnique===1?5:3):1;
+      return form*(overtimeActive()?2:1)
+    }
+    function updateTransformationVisuals(){
+      const shrine=activeTransformation()&&activeTechnique===1;
+      const limitless=activeTransformation()&&activeTechnique===0;
+      transformationArms.forEach(arm=>{arm.visible=shrine});
+      normalEyeMeshes.forEach(eye=>{eye.visible=!limitless});
+      sixEyesGroup.visible=limitless;
+      shrineAura.visible=shrine;
+      infinityAura.visible=limitless;
+      transformButton.classList.toggle('active',activeTransformation());
+      transformButton.textContent=limitless?'SIX EYES ACTIVE [ V ]':shrine?'HEIAN FORM ACTIVE [ V ]':'TRANSFORM [ V ]';
+    }
+    const transformationArms=[makeArm(-1),makeArm(1)];
+    transformationArms.forEach((arm,index)=>{arm.position.y=1.08;arm.position.z=.03;arm.rotation.z=index===0?.08:-.08;arm.visible=false});
+    const normalEyeMeshes=headRig.children.filter(child=>child.material===eyeMat);
+    const sixEyesGroup=new THREE.Group();
+    const sixEyeMaterial=new THREE.MeshStandardMaterial({color:0x9beaff,emissive:0x37bfff,emissiveIntensity:2.4,roughness:.2});
+    for(let i=0;i<6;i++){
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,6),sixEyeMaterial);
+      eye.position.set((i-2.5)*.075,.22,.285);
+      sixEyesGroup.add(eye);
+    }
+    headRig.add(sixEyesGroup);
+    sixEyesGroup.visible=false;
+    const shrineAura=new THREE.Mesh(new THREE.SphereGeometry(1.55,18,14),new THREE.MeshBasicMaterial({color:0xff3b4f,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
+    shrineAura.position.y=1.1;shrineAura.visible=false;player.add(shrineAura);
+    const infinityAura=new THREE.Group();
+    const infinityRing=new THREE.Mesh(new THREE.TorusGeometry(1.15,.035,8,40),new THREE.MeshBasicMaterial({color:0x7de6ff,transparent:true,opacity:.8}));
+    infinityRing.rotation.x=Math.PI/2;infinityRing.position.y=1.25;infinityAura.add(infinityRing);
+    const infinityField=new THREE.Mesh(new THREE.SphereGeometry(1.4,18,14),new THREE.MeshBasicMaterial({color:0x54cfff,wireframe:true,transparent:true,opacity:.15,depthWrite:false}));
+    infinityField.position.y=1.1;infinityAura.add(infinityField);infinityAura.visible=false;player.add(infinityAura);
+
+    function setTransformation(enabled){
+      if(enabled&&activeTechnique!==0&&activeTechnique!==1)return;
+      if(transformationActive===enabled)return;
+      transformationActive=enabled;
+      syncResourceBuffs();
+      updateTransformationVisuals();
+      if(enabled)toast(activeTechnique===1?'SHRINE // HEIAN FORM AWAKENED':'LIMITLESS // SIX EYES AWAKENED');
+      else toast('TRANSFORMATION ENDED');
+    }
+    function refreshTransformButton(){
+      transformButton.classList.toggle('visible',activeTechnique===0||activeTechnique===1);
+      updateTransformationVisuals();
+    }
+    transformButton.addEventListener('click',()=>setTransformation(!transformationActive));
+    const originalRenderAbilities=renderAbilities;
+    renderAbilities=function(){originalRenderAbilities();refreshTransformButton()};
+    const originalEquipTechnique=equipTechnique;
+    equipTechnique=function(i){if(i!==activeTechnique&&transformationActive)setTransformation(false);originalEquipTechnique(i)};
+
+    function activateOvertime(){
+      overtimeUntil=Date.now()+60000;
+      syncResourceBuffs();
+      toast('OVERTIME // ALL STATS x2 // 60s');
+    }
+    const originalHurt=hurt;
+    hurt=function(enemy,damage,showImpact=true){return originalHurt(enemy,damage*damageMultiplier(),showImpact)};
+    const originalMovePlayer=movePlayer;
+    movePlayer=function(dx,dz){const speed=movementMultiplier();originalMovePlayer(dx*speed,dz*speed)};
+
+    const originalFurnaceProjectile=furnaceProjectile;
+    furnaceProjectile=function(...args){
+      const previousCount=vfx.length;
+      originalFurnaceProjectile(...args);
+      if(activeTransformation()&&activeTechnique===1&&vfx.length>previousCount){
+        const shot=vfx[vfx.length-1];
+        shot.shrineBlastMultiplier=2.5;
+        shot.root.scale.setScalar(1.7);
+      }
+    };
+    const originalFurnaceExplosion=furnaceExplosion;
+    furnaceExplosion=function(position,shot){
+      originalFurnaceExplosion(position,shot);
+      const radius=20*(shot.shrineBlastMultiplier||1);
+      if(radius<=20)return;
+      burst(position,0xff681e,28);
+      waveFx(position,new THREE.Vector3(0,0,1),0xff6b27,18,1.1);
+      for(const enemy of enemies){
+        if(enemy.dead||enemy.underground!==shot.underground||enemy.interiorBuilding!==shot.area)continue;
+        const distance=Math.hypot(enemy.mesh.position.x-position.x,enemy.mesh.position.z-position.z);
+        if(distance>=20&&distance<radius)hurt(enemy,shot.damage*(1-distance/radius));
+      }
+    };
+
+    const originalUpdateDomain=updateDomain;
+    updateDomain=function(dt){
+      originalUpdateDomain(dt);
+      if(domainRoot)domainRoot.scale.setScalar(domainGrow*domainVisualMultiplier);
+    };
+    const originalUseDomain=useDomain;
+    useDomain=function(){
+      const oldEnergy=energy,oldRoot=domainRoot;
+      const limitless=activeTransformation()&&activeTechnique===0&&!infiniteCursedEnergy;
+      if(infiniteCursedEnergy)energy=maxEnergy;
+      else if(limitless)energy+=60;
+      if(noCooldowns)domainCooldown=0;
+      originalUseDomain();
+      const castSucceeded=domainRoot!==oldRoot;
+      if(infiniteCursedEnergy)energy=maxEnergy;
+      else if(limitless&&!castSucceeded)energy=oldEnergy;
+      if(noCooldowns)domainCooldown=0;
+      if(castSucceeded){
+        domainVisualMultiplier=activeTransformation()&&activeTechnique===1?2.5:1;
+        if(domainVisualMultiplier>1)domainRadius*=domainVisualMultiplier;
+      }
+    };
+    const originalStrike=strike;
+    strike=function(isKick=false){if(noCooldowns)attackCD=0;originalStrike(isKick);if(noCooldowns)attackCD=0};
+    const originalUseAbility=useAbility;
+    useAbility=function(index,confirmedOpen=false){
+      const move=techniques[activeTechnique]?.moves[index];
+      if(!move)return originalUseAbility(index,confirmedOpen);
+      if(move[0]==='Overtime'){
+        if(domainCutsceneTime>0||techPanel.classList.contains('open'))return;
+        if(!noCooldowns&&cooldowns[index]>0)return;
+        const staminaCost=6+Math.ceil(move[2]*.1);
+        if(!infiniteCursedEnergy&&energy<move[2]){toast('NOT ENOUGH CURSED ENERGY');return}
+        if(stamina<staminaCost){toast('NOT ENOUGH STAMINA');return}
+        if(!infiniteCursedEnergy)energy-=move[2];
+        stamina-=staminaCost;cooldowns[index]=noCooldowns?0:move[3];selected=index;triggerAttack(true);
+        playSfx('hit',2.2);activateOvertime();return;
+      }
+      const oldEnergy=energy,isLimitless=activeTransformation()&&activeTechnique===0;
+      const subsidy=isLimitless&&!infiniteCursedEnergy?move[2]-Math.ceil(move[2]/3):0;
+      if(infiniteCursedEnergy)energy=maxEnergy;
+      else if(subsidy)energy+=subsidy;
+      if(noCooldowns)cooldowns[index]=0;
+      try{originalUseAbility(index,confirmedOpen)}
+      finally{
+        if(infiniteCursedEnergy)energy=maxEnergy;
+        else if(subsidy&&energy>=oldEnergy+subsidy)energy=oldEnergy;
+        if(noCooldowns)cooldowns[index]=0;
+      }
+    };
+    const originalPurchaseTechnique=purchaseTechnique;
+    purchaseTechnique=function(index){
+      if(!infinitePositiveEnergy)return originalPurchaseTechnique(index);
+      if(ownedTechniques.has(index)){equipTechnique(index);return}
+      ownedTechniques.add(index);saveProgress();updateTechniqueCards();equipTechnique(index);
+    };
+    const originalUpdateTechniqueCards=updateTechniqueCards;
+    updateTechniqueCards=function(){
+      originalUpdateTechniqueCards();
+      if(infinitePositiveEnergy){
+        if($('#positiveEnergy'))$('#positiveEnergy').textContent='∞ PE';
+        if($('#positiveTop'))$('#positiveTop').textContent='POSITIVE ENERGY · ∞ PE';
+        document.querySelectorAll('.tech-card').forEach((card,index)=>card.classList.toggle('affordable',!ownedTechniques.has(index)));
+      }
+    };
+    const originalSpendSkill=spendSkill;
+    spendSkill=function(skill){
+      const oldRank=skillRanks[skill];
+      originalSpendSkill(skill);
+      if(skillRanks[skill]===oldRank||resourceBuffMultiplier===1)return;
+      const extra=resourceBuffMultiplier-1;
+      if(skill==='vitality'){maxHp+=10*extra;hp=Math.min(maxHp,hp+10*extra)}
+      else if(skill==='stamina'){maxStamina+=12*extra;stamina=Math.min(maxStamina,stamina+12*extra)}
+      else if(skill==='energy'){maxEnergy+=15*extra;energy=Math.min(maxEnergy,energy+15*extra)}
+    };
+
+    function updateAdminPanel(){
+      adminPanel.querySelector('#adminInfinitePE .admin-state').textContent=infinitePositiveEnergy?'ON':'OFF';
+      adminPanel.querySelector('#adminNoCooldowns .admin-state').textContent=noCooldowns?'ON':'OFF';
+      adminPanel.querySelector('#adminInfiniteCE .admin-state').textContent=infiniteCursedEnergy?'ON':'OFF';
+    }
+    function closeAdminPanel(){adminPanel.hidden=true}
+    adminPanel.querySelector('#adminRestore').addEventListener('click',()=>{hp=maxHp;energy=maxEnergy;stamina=maxStamina;rctActive=false;toast('HP // CURSED ENERGY // STAMINA RESTORED')});
+    adminPanel.querySelector('#adminInfinitePE').addEventListener('click',()=>{infinitePositiveEnergy=!infinitePositiveEnergy;updateAdminPanel();updateTechniqueCards()});
+    adminPanel.querySelector('#adminNoCooldowns').addEventListener('click',()=>{noCooldowns=!noCooldowns;if(noCooldowns){attackCD=0;domainCooldown=0;cooldowns.fill(0)}updateAdminPanel()});
+    adminPanel.querySelector('#adminInfiniteCE').addEventListener('click',()=>{infiniteCursedEnergy=!infiniteCursedEnergy;if(infiniteCursedEnergy)energy=maxEnergy;updateAdminPanel()});
+    adminPanel.querySelector('.admin-close').addEventListener('click',closeAdminPanel);
+    adminPanel.addEventListener('click',event=>{if(event.target===adminPanel)closeAdminPanel()});
+    let codePromptReturnFocus=null;
+    function showAdminCodePrompt(){
+      codePromptReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+      adminCodeInput.value='';adminCodeError.hidden=true;codePrompt.hidden=false;adminCodeInput.focus();
+    }
+    function closeAdminCodePrompt(){
+      codePrompt.hidden=true;
+      if(codePromptReturnFocus?.isConnected)codePromptReturnFocus.focus();
+    }
+    function revealAdminPanel(){
+      codePrompt.hidden=true;adminPanel.hidden=false;updateAdminPanel();adminPanel.querySelector('.admin-close').focus();
+    }
+    function submitAdminCode(){
+      if(adminCodeInput.value.trim()==='839'){revealAdminPanel();return true}
+      adminCodeError.hidden=false;adminCodeInput.select();return false;
+    }
+    codePrompt.addEventListener('submit',event=>{event.preventDefault();submitAdminCode()});
+    adminCodeInput.addEventListener('input',()=>{if(adminCodeInput.value.trim()==='839')revealAdminPanel()});
+    codePrompt.querySelector('#cancelAdminCode').addEventListener('click',closeAdminCodePrompt);
+    updateAdminPanel();
+    document.querySelector('.tech-foot').innerHTML='PRESS <b>T</b> TO CLOSE · PRESS <b>0</b> FOR ADMIN CODE';
+
+    const originalUpdate=update;
+    update=function(dt){
+      syncResourceBuffs();
+      if(infiniteCursedEnergy)energy=maxEnergy;
+      if(noCooldowns){attackCD=0;domainCooldown=0;cooldowns.fill(0)}
+      else if(overtimeActive()){
+        attackCD=Math.max(0,attackCD-dt);
+        domainCooldown=Math.max(0,domainCooldown-dt);
+        cooldowns=cooldowns.map(c=>Math.max(0,c-dt));
+      }
+      originalUpdate(dt);
+      if(overtimeActive()){
+        if(!infiniteCursedEnergy)energy=Math.min(maxEnergy,energy+dt*2.1);
+        stamina=Math.min(maxStamina,stamina+dt*22);
+      }
+      if(infiniteCursedEnergy)energy=maxEnergy;
+      if(noCooldowns){attackCD=0;domainCooldown=0;cooldowns.fill(0)}
+      syncResourceBuffs();
+      const remaining=Math.max(0,Math.ceil((overtimeUntil-Date.now())/1000));
+      overtimeStatus.hidden=remaining===0;
+      overtimeStatus.textContent=remaining?`OVERTIME x2 · ${remaining}s`:'';
+    };
+
+    document.addEventListener('keydown',event=>{
+      if(event.code==='Escape'){
+        if(!adminPanel.hidden){closeAdminPanel();return}
+        if(!codePrompt.hidden){closeAdminCodePrompt();return}
+      }
+      if(domainCutsceneTime>0)return;
+      if(!adminPanel.hidden||!codePrompt.hidden)return;
+      if(event.code==='KeyV'&&!event.repeat&&!techPanel.classList.contains('open')){
+        if(activeTechnique===0||activeTechnique===1){event.preventDefault();setTransformation(!transformationActive)}
+        return;
+      }
+      if(!techPanel.classList.contains('open')||event.repeat)return;
+      if(event.key==='0'){event.preventDefault();showAdminCodePrompt()}
+    });
+    refreshTransformButton();
   </script>
 </body>
 </html>
